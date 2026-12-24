@@ -11,27 +11,25 @@
 
 ## どのファイルが何をするか（`src/raid/`）
 
-| 部品 | ファイル | 中身 |
-|---|---|---|
-| 中身（データ） | `content.ts` | 装備（権限カード）、ギミック（形・予告・効果）、時間割（幕ごと・場所ごと） |
-| ルール | `rules.ts` | 鍵の耐久、幕、出ているギミック、予告の長さ |
-| 進行役 | `director.tsx` | まとめ役の仕事。幕・鍵・勝ち負け・的の選択 |
-| ギミック | `gimmicks.tsx` | 形ごとの部品。どれも「予告 → 判定 → 効果」の順 |
-| 会場に合わせた技 | `network.ts`・`NetworkWarnings.tsx`・`ElementField.tsx`・`elementHit.ts` | インスタンス移行、帯域シェア、キャッシュ圧縮、二段階認証、氷の輪、十字の雷 |
-| 自分の状態 | `player.ts`・`Revive.tsx`・`support.ts`・`AllyPads.tsx` | 体力、倒れる・起こす、効果のかかり方、援護の円 |
-| 攻撃と回復 | `combat.tsx`・`attackInput.ts`・`sector.ts`・`AttackArc.tsx` | 足元と頭の向きから前方 120° をねらう。回復だけは仲間を見つめる |
-| ねらいと体の当たり | `Focus.tsx`・`hull.ts`・`Solid.tsx` | ねらう部位の光、ボスの体の形、重なった人を外へ出す |
-| 部位と大技 | `parts.ts`・`Bars.tsx`・`Shatter.tsx` | 壊せる部位、大技を止める量、ひるみ、破片 |
-| 光の押し合い | `Clash.tsx`・`beam.tsx` | 連打の合計と、光線の見た目 |
-| 変わるステージ | `stageRules.ts`・`Stage.tsx`・`stageFloor.ts`・`stageScenery.ts`・`Sink.tsx` | いつ・どこが変わるか、床と外の景色 |
-| 空の戦い | `air.ts`・`SkyFight.tsx`・`Whale.tsx`・`skyArt.ts`・`skyU.ts`・`clouds.ts` | 時刻表と式、雲の上の景色、くじら |
-| ボス | `species.ts`・`encounters.ts`・`Beast.tsx`・`beast/`・`Bosses.tsx`・`Host.tsx`・`Judge.tsx`・`Eye.tsx`・`Loot.tsx` | 巨獣 3 種、受付AI、審判官、監視室の目 |
-| 演出 | `CutIn.tsx`・`Moments.tsx`・`Show.tsx`・`Blast.tsx`・`Surge.tsx`・`Impact.tsx`・`Veil.tsx` | カットイン、節目の見せ場、円の技の見た目、当たった手ごたえ |
-| 案内と表示 | `Guide.tsx`・`Practice.tsx`・`Companions.tsx`・`screen.ts`・`phone.ts`・`results.ts` | 味方の吹き出し、ロビーの練習、画面の割り付け、戦績 |
-| 場所 | `layout.ts`・`Places.tsx`・`Venue.tsx`・`Architecture.tsx`・`RoomAtmosphere.tsx`・`WorldPortals.tsx`・`WorldGraph.tsx`・`Signals.tsx`・`../Sky.tsx` | ロビー、接続広場、監視室、内部層、空 |
-| 音と下ごしらえ | `sound.tsx`・`Warm.tsx` | 効果音と声。隠れている物の描画プログラムをロビーで組み立て、初めての技で止まらないようにする |
-| 不具合の効果 | `engine.tsx`・`debuffs.ts`・`Overlays.tsx`・`Traps.tsx` | 鈍足・停止・視界の遮断など |
-| 共有 | `sync.tsx` | 人ごとの欄の読み書き |
+- **中身（データ）**：装備（権限カード）、ギミック（形・予告・効果）、時間割（幕ごと・場所ごと）。<br>`content.ts`
+- **ルール**：鍵の耐久、幕、出ているギミック、予告の長さ。<br>`rules.ts`
+- **進行役**：まとめ役の仕事。幕・鍵・勝ち負け・的の選択。<br>`director.tsx`
+- **ギミック**：形ごとの部品。どれも「予告 → 判定 → 効果」の順。<br>`gimmicks.tsx`
+- **会場に合わせた技**：インスタンス移行、帯域シェア、キャッシュ圧縮、二段階認証、氷の輪、十字の雷。<br>`network.ts`・`NetworkWarnings.tsx`・`ElementField.tsx`・`elementHit.ts`
+- **自分の状態**：体力、倒れる・起こす、効果のかかり方、援護の円。<br>`player.ts`・`Revive.tsx`・`support.ts`・`AllyPads.tsx`
+- **攻撃と回復**：足元と頭の向きから前方 120° をねらう。回復だけは仲間を見つめる。<br>`combat.tsx`・`attackInput.ts`・`sector.ts`・`AttackArc.tsx`
+- **ねらいと体の当たり**：ねらう部位の光、ボスの体の形、重なった人を外へ出す。<br>`Focus.tsx`・`hull.ts`・`Solid.tsx`
+- **部位と大技**：壊せる部位、大技を止める量、ひるみ、破片。<br>`parts.ts`・`Bars.tsx`・`Shatter.tsx`
+- **光の押し合い**：連打の合計と、光線の見た目。<br>`Clash.tsx`・`beam.tsx`
+- **変わるステージ**：いつ・どこが変わるか、床と外の景色。<br>`stageRules.ts`・`Stage.tsx`・`stageFloor.ts`・`stageScenery.ts`・`Sink.tsx`
+- **空の戦い**：時刻表と式、雲の上の景色、くじら。<br>`air.ts`・`SkyFight.tsx`・`Whale.tsx`・`skyArt.ts`・`skyU.ts`・`clouds.ts`
+- **ボス**：巨獣 3 種、受付AI、審判官、監視室の目。<br>`species.ts`・`encounters.ts`・`Beast.tsx`・`beast/`・`Bosses.tsx`・`Host.tsx`・`Judge.tsx`・`Eye.tsx`・`Loot.tsx`
+- **演出**：カットイン、節目の見せ場、円の技の見た目、当たった手ごたえ。<br>`CutIn.tsx`・`Moments.tsx`・`Show.tsx`・`Blast.tsx`・`Surge.tsx`・`Impact.tsx`・`Veil.tsx`
+- **案内と表示**：味方の吹き出し、ロビーの練習、画面の割り付け、戦績。<br>`Guide.tsx`・`Practice.tsx`・`Companions.tsx`・`screen.ts`・`phone.ts`・`results.ts`
+- **場所**：ロビー、接続広場、監視室、内部層、空。<br>`layout.ts`・`Places.tsx`・`Venue.tsx`・`Architecture.tsx`・`RoomAtmosphere.tsx`・`WorldPortals.tsx`・`WorldGraph.tsx`・`Signals.tsx`・`../Sky.tsx`
+- **音と下ごしらえ**：効果音と声。隠れている物の描画プログラムをロビーで組み立て、初めての技で止まらないようにする。<br>`sound.tsx`・`Warm.tsx`
+- **不具合の効果**：鈍足・停止・視界の遮断など。<br>`engine.tsx`・`debuffs.ts`・`Overlays.tsx`・`Traps.tsx`
+- **共有**：人ごとの欄の読み書き。<br>`sync.tsx`
 
 開発用のページ（`npm run dev`）だけで使う物は `src/dev.tsx`・`src/lab.tsx`・`src/pv/`。書き出したワールドには入らない。
 
