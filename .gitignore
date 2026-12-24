@@ -1,0 +1,33 @@
+# Dependencies
+node_modules
+
+# Build
+dist
+
+# 検査と撮影の結果、作業用の素材
+output
+_local
+
+# アバターと動き（表紙と PV の撮影に使う。配らない）
+*.vrm
+*.vrma
+
+# 動画と、元の録音
+*.mp4
+*.wav
+
+# XRift（同じワールドを上げ直すための、手元の控え）
+.xrift
+docs/release-record.json
+
+# Environment
+.env
+.env.local
+
+# Logs, OS, editors
+*.log
+__pycache__
+.DS_Store
+Thumbs.db
+.vscode
+.idea

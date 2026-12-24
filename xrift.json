@@ -1,0 +1,39 @@
+{
+  "world": {
+    "distDir": "./dist",
+    "title": "XRift｜接続障害レイド（非公式）α版ver0.01",
+    "description": "受付AIの案内で、仲間と巨獣を撃退するレイド。角や腕を壊し、大技は攻撃を集めて止めよう。戦っている間に広場の姿も変わります。相手は溶岩の巨獣・氷晶の飛竜・雷雲の神獣と、フライモードで挑む空の「クラウドくじら」。1〜8人、XRiftを題材にした非公式のジョークで、接続障害はゲーム内のフィクションです。戦闘中は一時的な強制移動・停止・視界の遮断があります。酔いやすい方は「観戦する」へ。",
+    "thumbnailPath": "thumbnail.png",
+    "buildCommand": "npm run build",
+    "ignore": [
+      "**/.DS_Store",
+      "**/Thumbs.db",
+      "**/*.js.map",
+      "**/.gitkeep",
+      "**/*.d.ts.map",
+      "**/*.d.ts",
+      "**/index.html",
+      "**/__federation_shared_@react-three/drei-*.js",
+      "**/__federation_shared_@react-three/fiber-*.js",
+      "**/__federation_shared_@react-three/rapier-*.js",
+      "**/__federation_shared_@xrift/world-components-*.js",
+      "**/__federation_shared_three-*.js",
+      "**/__federation_shared_three/addons/**",
+      "**/__federation_shared_react-*.js",
+      "**/__federation_shared_react-dom-*.js",
+      "**/__federation_shared_react-dom/client-*.js",
+      "**/__federation_shared_react/jsx-runtime-*.js",
+      "**/rapier.es-*.js",
+      "**/hls-*.js"
+    ],
+    "physics": {
+      "gravity": 9.81,
+      "allowInfiniteJump": false,
+      "allowFly": true
+    },
+    "camera": {
+      "near": 0.05,
+      "far": 300
+    }
+  }
+}

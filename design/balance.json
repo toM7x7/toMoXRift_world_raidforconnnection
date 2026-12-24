@@ -1,0 +1,86 @@
+{
+  "_note": "レイドボス戦の数字の表（仕様 v0.3）。すべて仮。node scripts/balance.mjs で試合を計算して確かめる。PoC v2 で src/raid/rules.ts がこの表を読む。v0.2 は balance-v0.2.json。",
+  "target": {
+    "_note": "目標：倒すまでの秒数（正式版＝ふつう）。標準＝4人",
+    "solo": 300,
+    "standard": 420
+  },
+  "keys": {
+    "_note": "3つの系統の鍵。耐久 = base × (1 + perExtra × min(人数 − 1, 3) + perExtra5 × max(0, 人数 − 4)) × 難易度の hp（5人目からは伸びをゆるめる）。幕1〜3 はそれぞれの鍵を half まで削ると次の幕へ",
+    "gate": { "name": "受付系", "layer": "real", "base": 180, "perExtra": 1.6, "perExtra5": 0.9 },
+    "core": { "name": "判断系", "layer": "inner", "base": 290, "perExtra": 1.6, "perExtra5": 0.9 },
+    "eye":  { "name": "監視系", "layer": "meta", "base": 4, "perExtra": 0.7, "perExtra5": 0, "_unit": "ログ解析の成功回数" },
+    "half": 0.5
+  },
+  "layers": {
+    "_note": "uptime＝その層で攻撃（作業）できている時間の割合。moveS＝層を移るのにかかる秒数（暗転を含む）",
+    "real":  { "name": "現実層（広場）",       "uptime": 0.6,  "dpsMul": 1.0 },
+    "inner": { "name": "内部層（サイバー空間）", "uptime": 0.75, "dpsMul": 1.5, "stayS": 60, "_note": "ガベージコレクションで 60 秒ではじき出される" },
+    "meta":  { "name": "管理層（監視室）",     "taskS": 18, "portOpenS": 4, "portCooldownS": 8, "seats": 2, "_seats": "操作席の数。幕3（監視系）はほかの層の人も席に入って手伝う" },
+    "moveS": 3
+  },
+  "cards": {
+    "_note": "権限カード（ロール）。dps は現実層・内部層での毎秒ダメージ。task は管理層のログ解析の速さの倍率",
+    "defense": { "name": "防御権限",     "bars": 8, "dps": 2.5, "task": 1.0, "input": "立つ・押す", "skill": "盾：6 秒 受けるダメージ半分（20 秒に1回）。抜け殻に防壁（10 秒 放置キックを防ぐ）" },
+    "exec":    { "name": "実行権限",     "bars": 5, "dps": 6,   "task": 0.8, "input": "押す（1回で 3 秒の連撃）", "skill": "連撃。内部層ではさらに火力 ×1.2", "innerMul": 1.2 },
+    "remote":  { "name": "リモート権限", "bars": 4, "dps": 4,   "task": 1.0, "input": "見つめる（20m まで）", "skill": "遠くから撃つ。鏡越し・遠くの的の担当" },
+    "monitor": { "name": "監視権限",     "bars": 5, "dps": 2,   "task": 1.6, "input": "見つめる・押す", "skill": "偽ログを見破る。予告がほかの人より 1 秒早く見える（どの層でも）" },
+    "repair":  { "name": "修復権限",     "bars": 5, "dps": 1.5, "task": 1.0, "input": "見つめる", "skill": "体力を戻す・早く起こす。近くの人の内部層の時間の減りを遅らせる" },
+    "user":    { "name": "一般ユーザー", "bars": 6, "dps": 4,   "task": 1.0, "input": "見つめる・押す", "skill": "なし（1人のとき、カードを拾わない人）" }
+  },
+  "staffing": {
+    "_note": "人数ごとの、層への分かれ方の目安（幕4・自由のとき）。1人は順に回る（秒）。シミュレーターはこの通りに置き、カードは standardCards の順に割り当てる",
+    "1": { "cycle": [["real", 20], ["meta", 10], ["inner", 60]] },
+    "2": { "real": 0.5, "meta": 0.5, "inner": 1 },
+    "3": { "real": 1, "meta": 0.5, "inner": 1.5 },
+    "4": { "real": 1, "meta": 1, "inner": 2 },
+    "8": { "real": 2.5, "meta": 2, "inner": 3.5 }
+  },
+  "standardCards": {
+    "1": ["user"],
+    "2": ["exec", "monitor"],
+    "3": ["defense", "exec", "monitor"],
+    "4": ["defense", "exec", "remote", "monitor"],
+    "8": ["defense", "defense", "exec", "exec", "remote", "remote", "monitor", "repair"]
+  },
+  "player": {
+    "_note": "体力（bars）。0 で接続切れ。regenEveryMs ごとに 1 戻る（攻撃を受けていない間）",
+    "regenEveryMs": 15000,
+    "regenDelayMs": 5000,
+    "downMs": 30000,
+    "downSoloMs": 10000,
+    "wipeMs": 5000,
+    "reviveMs": 3000,
+    "shield": { "mul": 0.5, "ms": 6000, "cooldownMs": 20000 }
+  },
+  "damage": {
+    "_note": "nez-awas の攻撃で減る体力",
+    "circle":  { "bars": 2, "layer": "real/inner" },
+    "kick":    { "bars": 5, "layer": "real", "_note": "強制切断" },
+    "banAll":  { "bars": 6, "layer": "inner", "_note": "全権限BAN：コアにいちばん近い人へ" },
+    "load":    { "bars": 1, "layer": "all", "_note": "サーバー負荷：全員に少し" },
+    "gcSweep": { "bars": 3, "layer": "inner", "_note": "ガベージコレクションの掃除線に触れる" },
+    "afkKick": { "bars": 0, "layer": "real", "_note": "放置キック：守られていない抜け殻の持ち主が内部層からはじき出される" }
+  },
+  "items": {
+    "lan":    { "name": "有線LAN",         "effect": "デバフを解く" },
+    "cache":  { "name": "キャッシュクリア", "effect": "体力 +2" },
+    "backup": { "name": "予備回線",         "effect": "次の接続切れを1回防ぐ" },
+    "log":    { "name": "管理者ログ",       "effect": "10 秒 火力 ×1.5" }
+  },
+  "difficulty": {
+    "_note": "hp＝鍵の耐久、taken＝受けるダメージ、warn＝予告の長さ、limitS＝制限時間、lives＝全員で使える再接続の回数（ほかに 2 人ごとに 1 回足す。使い切ると、倒れた人は仲間に起こしてもらうしかない）、overlap＝あるある攻撃を重ねる段階（0〜3）、air＝3 つの鍵のあとに空中戦がある（自分でフライモードに切り替える）",
+    "easy":   { "name": "ベータ版", "lives": 5, "hp": 0.7,  "taken": 0.5, "warn": 1.5, "limitS": 720, "overlap": 0, "air": false },
+    "normal": { "name": "正式版", "lives": 2,   "hp": 1.0,  "taken": 1.0, "warn": 1.0, "limitS": 600, "overlap": 1, "air": false },
+    "hard":   { "name": "繁忙期", "lives": 1,   "hp": 0.95, "taken": 1.5, "warn": 0.8, "limitS": 540, "overlap": 2, "air": true },
+    "spec":   { "name": "仕様です", "lives": 0, "hp": 0.95, "taken": 2.0, "warn": 0.6, "limitS": 480, "overlap": 3, "air": true }
+  },
+  "timing": {
+    "_note": "シミュレーター用の見こみ。successRate＝協力の作業（ログ解析・放置キックの防衛・最後の同意）の成功率",
+    "introS": 8,
+    "actGapS": 3,
+    "successRate": { "easy": 0.95, "normal": 0.8, "hard": 0.65, "spec": 0.6 },
+    "consentEveryS": 20,
+    "finalClockRate": 2
+  }
+}
