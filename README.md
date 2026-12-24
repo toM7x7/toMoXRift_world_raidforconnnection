@@ -10,6 +10,7 @@
 |---|---|
 | いまの版 | α版 ver0.01（開発中。最後まで遊べる） |
 | 遊ぶ所 | [XRift のワールド](https://app.xrift.net/world/13d16096-0c57-4f8c-9972-7cfb74857b25)（限定公開） |
+| 紹介動画 | [PV（約 61 秒）](https://github.com/toM7x7/toMoXRift_world_raidforconnnection/releases/tag/ver0.01) |
 | ワールド ID | `13d16096-0c57-4f8c-9972-7cfb74857b25` |
 | XRift 上の版 | 8（2026-12-25、content hash `7e741a350bd2`） |
 | 人数 | 1〜8 人 |
@@ -60,7 +61,7 @@
 | [design/engine.md](design/engine.md) | どのファイルが何をするか、技の足し方、はまった所 |
 | [design/cutin.md](design/cutin.md)・[design/sound.md](design/sound.md) | カットインの決まりと、音の出どころ |
 | [design/balance.json](design/balance.json) | 体力・制限時間・難易度の数字 |
-| [docs/pv/](docs/pv/README.md) | PV の制作情報。ねらい、割り付け、作る順、確かめたこと |
+| [docs/pv/](docs/pv/README.md) | PV の制作情報。ねらい、割り付け、作る順、確かめたこと。動画は [Releases](https://github.com/toM7x7/toMoXRift_world_raidforconnnection/releases/tag/ver0.01) |
 | [scripts/](scripts/README.md) | 検査と制作の道具 |
 | `src/`・`public/` | ワールドの中身 |
 
@@ -79,7 +80,7 @@ npm run build      # dist/ に書き出す
 ## 入れていない物
 
 - **アバター（VRM）と、動きのファイル（VRMA）**。表紙と PV の撮影に使う。ワールドを動かすだけなら要らない
-- **PV の動画**と、撮った絵・元の録音
+- PV のために撮った絵と、元の録音。完成した動画は、履歴が重くならないように [Releases](https://github.com/toM7x7/toMoXRift_world_raidforconnnection/releases/tag/ver0.01) に付けた
 - 前の版の資料と、作業のメモ
 - となりのフォルダー。`scripts/phone.mjs` は `lab/xrift-device-lab`、公開の道具は `node_modules/@xrift/cli` を読む
 

@@ -1,6 +1,7 @@
 # ver0.01（最初のα版）
 
 - 状態：公開中（限定公開、2026-12-25）。XRift 上の版と content hash は [README](../README.md)
+- 紹介動画：[Releases](https://github.com/toM7x7/toMoXRift_world_raidforconnnection/releases/tag/ver0.01)
 - ねらい：最初から最後まで遊べる形にして、おもしろいか・やることが分かるかを、遊んだ人に聞く
 
 後半の場所と技の名前が出ます。
