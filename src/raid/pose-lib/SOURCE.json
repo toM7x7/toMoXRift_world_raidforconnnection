@@ -1,0 +1,1 @@
+{"source":"items/rifmori/src/pose-lib（元は items/ki-charge-orb と lab/xrift-avatar-pose-control、MIT, Copyright (c) 2026 toM7x7）","copiedAt":"2026-12-25","note":"腕だけを使うので、骨の読み取りと腕・指の計算だけを写した。authoring/rig.mjs の radii と trunk だけ、読まれるまで測らないように変えた"}

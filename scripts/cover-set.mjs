@@ -140,7 +140,7 @@ export async function prep(r) {
 export const make = (scene) => ({
   name: 'cover', lead: 10, n: 8,
   // 同意の案内・掲示板・装備の台・遺物・空の世界図は、題字のじゃまになるので外す
-  hide: ['raid-lobby-consent', 'raid-lobby-board', 'raid-lobby-desks', 'raid-relic-user', 'world-graph'],
+  hide: ['raid-lobby-consent', 'raid-lobby-board', 'raid-lobby-desks', 'raid-relic-user', 'world-graph', 'raid-held', 'raid-held-chip', 'raid-held-body'],
   setup: (r) => r.ev(() => { const c = window.__raid.clock; c.add(12600 - (c.now() % 12600) - 9000); window.__raid.hostAct.over = { talk: false, bow: 0, look: { x: -1.2, y: 1.55, z: 16.4 } } }),
   cast: (T) => ['human', 'cat', 'neo', 'bird'].flatMap((id) => {
     const v = scene.party[id]; if (!v) return [['set', id, { visible: false }]]

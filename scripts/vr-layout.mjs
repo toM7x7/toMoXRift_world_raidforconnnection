@@ -98,8 +98,8 @@ try{
    }
    requestAnimationFrame(frame)
  }))
- assert.ok(wave.hit&&wave.reach===4)
+ assert.ok(wave.hit&&wave.reach===8)
  save('arc-preview',wave.png)
  assert.deepEqual(errors,[])
- console.log('PASS single camera preview, separate camera exclusion, one mounted canvas and 4m attack arc')
+ console.log('PASS single camera preview, separate camera exclusion, one mounted canvas and 8m attack arc')
 }finally{await browser.close()}

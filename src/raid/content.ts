@@ -37,12 +37,12 @@ export interface CardKit {
 }
 const C = balance.cards
 export const CARDS: Record<CardId, CardKit> = {
-  defense: { name: C.defense.name, bars: C.defense.bars, dps: C.defense.dps, task: C.defense.task, innerMul: 1, reach: 7, shield: balance.player.shield.mul, guardMs: 10000, reviveS: 3, color: '#5aa0ff', short: '防', role: '大技のダメージを半分にする' },
-  exec: { name: C.exec.name, bars: C.exec.bars, dps: C.exec.dps, task: C.exec.task, innerMul: C.exec.innerMul ?? 1, reach: 4, guardMs: 6000, reviveS: 3, color: '#ff6060', short: '実', role: '近くで攻撃　いちばん強い' },
-  remote: { name: C.remote.name, bars: C.remote.bars, dps: C.remote.dps, task: C.remote.task, innerMul: 1, reach: 20, guardMs: 6000, reviveS: 3, color: '#ffb040', short: 'リ', role: '遠くから攻撃できる' },
-  monitor: { name: C.monitor.name, bars: C.monitor.bars, dps: C.monitor.dps, task: C.monitor.task, innerMul: 1, reach: 7, seeFake: true, guardMs: 6000, reviveS: 3, color: '#40e0c0', short: '監', role: '次の技が２秒早く分かる' },
-  repair: { name: C.repair.name, bars: C.repair.bars, dps: C.repair.dps, task: C.repair.task, innerMul: 1, reach: 7, heal: { everyMs: 1500, range: 12, cone: 10 }, guardMs: 6000, reviveS: 1.5, color: '#7dffa8', short: '修', role: '見つめた仲間を回復する' },
-  user: { name: C.user.name, bars: C.user.bars, dps: C.user.dps, task: C.user.task, innerMul: 1, reach: 9, guardMs: 6000, reviveS: 3, color: '#b78cff', short: '一', role: 'かたよりのない標準' },
+  defense: { name: C.defense.name, bars: C.defense.bars, dps: C.defense.dps, task: C.defense.task, innerMul: 1, reach: 12, shield: balance.player.shield.mul, guardMs: 10000, reviveS: 3, color: '#5aa0ff', short: '防', role: '大技のダメージを半分にする' },
+  exec: { name: C.exec.name, bars: C.exec.bars, dps: C.exec.dps, task: C.exec.task, innerMul: C.exec.innerMul ?? 1, reach: 8, guardMs: 6000, reviveS: 3, color: '#ff6060', short: '実', role: '近づいて攻撃　いちばん強い' },
+  remote: { name: C.remote.name, bars: C.remote.bars, dps: C.remote.dps, task: C.remote.task, innerMul: 1, reach: 30, guardMs: 6000, reviveS: 3, color: '#ffb040', short: 'リ', role: '遠くから攻撃できる' },
+  monitor: { name: C.monitor.name, bars: C.monitor.bars, dps: C.monitor.dps, task: C.monitor.task, innerMul: 1, reach: 12, seeFake: true, guardMs: 6000, reviveS: 3, color: '#40e0c0', short: '監', role: '次の技が２秒早く分かる' },
+  repair: { name: C.repair.name, bars: C.repair.bars, dps: C.repair.dps, task: C.repair.task, innerMul: 1, reach: 12, heal: { everyMs: 1500, range: 12, cone: 10 }, guardMs: 6000, reviveS: 1.5, color: '#7dffa8', short: '修', role: '見つめた仲間を回復する' },
+  user: { name: C.user.name, bars: C.user.bars, dps: C.user.dps, task: C.user.task, innerMul: 1, reach: 16, guardMs: 6000, reviveS: 3, color: '#b78cff', short: '一', role: 'かたよりのない標準' },
 }
 
 // ───────── ギミック ─────────

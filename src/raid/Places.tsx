@@ -24,6 +24,7 @@ import {
   ARENA, ARENA_ENTRY, BALCONY, BALCONY_SPOT, cardDesk, CARD_YAW, GLASS_HALF, LOBBY_PAD, SPECIES_DESK, consoleAt, DIFF_DESK, DIVE_PAD, ENTRY_DESK, INNER, INNER_ENTRY, INNER_EXIT_PAD,
   JAIL, LOBBY, LOBBY_RETURN, META, META_ENTRY, META_EXIT_PAD, PORT_DESK, START_DESK, TO_META_PAD, WATCH_DESK,
 } from './layout'
+import { hand } from './hand'
 import { dive, eject, isDown, me, say, setCard } from './player'
 import { BATTLE0, DIFF_IDS, diffOf, hash, keyOpen, livesOf, RULES, type Battle, type DiffId } from './rules'
 import { addDamage, roster, useRosterVersion } from './sync'
@@ -205,6 +206,7 @@ function Lobby() {
           onPress={() => {
             if (raid.b.status === 'running' && raid.member) return say('試合中はカードを替えられない')
             setCard(id)
+            hand.picked = true
             setCardState(id)
             say(`${CARDS[id].name}　${CARDS[id].role}`)
           }} />
@@ -436,6 +438,8 @@ function ShellOf({ id, self = false }: { id: string; self?: boolean }) {
   const [guard, setGuard] = useInstanceState<number>(`raid:guard:${id}:v1`, 0)
   const clock = useServerClock()
   const g = useRef<Group>(null)
+  // 隠しただけだと、見えないまま広場の中央でクリックを横取りする。出ているあいだだけ置く
+  const [shown, setShown] = useState(false)
   useEffect(() => {
     raid.guardUntil.set(id, guard)
   }, [id, guard])
@@ -443,12 +447,14 @@ function ShellOf({ id, self = false }: { id: string; self?: boolean }) {
     const r = roster.all().find((x) => x.id === id)
     const s = self ? me.shell : r?.shell
     if (!g.current) return
-    g.current.visible = !!s && live.zone !== 'inner'
+    const on = !!s && live.zone !== 'inner'
+    g.current.visible = on
+    if (on !== shown) setShown(on)
     if (s) g.current.position.set(s[0], 0, s[1])
   })
   return (
     <group ref={g} visible={false}>
-      <Interactable id={`raid-shell-${id}`} interactionText="抜け殻を守る（防壁）" enabled={!self} onInteract={() => {
+      {shown && <Interactable id={`raid-shell-${id}`} interactionText="抜け殻を守る（防壁）" enabled={!self} onInteract={() => {
         preferHelp()
         setGuard(clock.now() + CARDS[me.card].guardMs)
         say(`抜け殻に防壁を張った（${CARDS[me.card].guardMs / 1000} 秒）`, 2000)
@@ -457,7 +463,7 @@ function ShellOf({ id, self = false }: { id: string; self?: boolean }) {
           <capsuleGeometry args={[0.3, 1.1, 4, 12]} />
           <meshStandardMaterial color="#a080ff" transparent opacity={0.4} depthWrite={false} />
         </mesh>
-      </Interactable>
+      </Interactable>}
     </group>
   )
 }

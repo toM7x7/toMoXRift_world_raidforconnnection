@@ -25,6 +25,8 @@ CUT = {
   # ── 部位破壊・止めた・床・溜め・決着 ──
   'se-crack': ('se-break', 0.0, 3.4, S), 'se-stop': ('se-break', 5.9, 9.4, S), 'se-fall': ('se-break', 11.9, 15.9, S),
   'se-charge': ('se-cast', 1.2, 8.1, S), 'se-push': ('se-clash', 11.4, 16.2, S),
+  # ── 武器を振る ──
+  'se-swing': ('se-move', 0.0, 0.9, S),
   # ── 乱れ・警報・受付 ──
   'se-glitch-1': ('se-glitch', 0.0, 0.6, S), 'se-glitch-2': ('se-glitch', 4.4, 6.1, S), 'se-alarm': ('se-glitch', 11.9, 15.8, S), 'se-call': ('se-desk', 0.0, 2.6, S),
 }

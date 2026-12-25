@@ -48,6 +48,10 @@ try{
   // 途中で取り消された指は数えない。ほかの指はそのまま
   finger('pointerdown',5,0,0);finger('pointerdown',6,90,0);finger('pointercancel',5,0,0);finger('pointerup',5,0,0);finger('pointerup',6,90,0)
   assert.equal(count,6)
+  // 本体が pointerdown を止めても mousedown で届く。両方届いても 1 回だけ
+  await new Promise(r=>setTimeout(r,80))
+  send(domElement,'mousedown',{button:0});assert.equal(count,7)
+  input('pointerdown','mouse',0,0);send(domElement,'mousedown',{button:0});assert.equal(count,8)
   count=3
   xr.isPresenting=true;xr.session=first
   send(xr,'sessionstart');send(xr,'sessionstart')

@@ -580,7 +580,7 @@ export class Troupe {
       if (to) drawBeam(this.glow, b.card, beastMouth.clone(), to, T, k, b.size, 5.1, 0.7)
     }
     this.glow.end()
-    if (this.hideOwn) { const o = this.root.parent?.getObjectByName('raid-relic-cast'); if (o) o.visible = false }
+    if (this.hideOwn) for (const n of ['raid-relic-cast', 'raid-held', 'raid-held-chip', 'raid-held-body']) { const o = this.root.parent?.getObjectByName(n); if (o) o.visible = false }
   }
   skins() { let n = 0; this.root.traverse((o) => { if ((o as SkinnedMesh).isSkinnedMesh) n++ }); return n }
 

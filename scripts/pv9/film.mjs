@@ -9,7 +9,7 @@ export const LOOK = {
   final: { width: 1920, blur: 4, ss: 1.5, dir: 'rush', quality: 0.96 },
 }
 /** いつも映さない物：小さな知らせ・自分の画面の表示・案内役 */
-const HIDE = ['raid-note', 'raid-mark', 'raid-impact-self', 'raid-relic-cast', 'raid-practice', 'support-mint', 'support-raika', 'support-shell', 'raid-hud', 'raid-impact', 'raid-guide', 'raid-push-meter', 'raid-bars', 'raid-veil',
+const HIDE = ['raid-note', 'raid-mark', 'raid-impact-self', 'raid-relic-cast', 'raid-held', 'raid-held-chip', 'raid-held-body', 'raid-practice', 'support-mint', 'support-raika', 'support-shell', 'raid-hud', 'raid-impact', 'raid-guide', 'raid-push-meter', 'raid-bars', 'raid-veil',
   'ally-mint', 'ally-raika', 'ally-shell', /* 先の話に出る物は、まちがっても映さない */ 'raid-judge', 'raid-eye', 'raid-whale']
 
 export async function film(r, s, { mode = 'scout', marks = [] } = {}) {

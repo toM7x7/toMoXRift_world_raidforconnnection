@@ -1,9 +1,12 @@
 /**
- * 攻撃は入力時の足元と頭の水平方向で対象を確定。命中後は3秒間、視線を外しても連撃。
+ * 攻撃は入力時の足元と頭の水平方向で対象を確定。そこから3秒間、視線を外しても連撃。
+ * まだ届かないときも3秒間は構えたままで、そのあいだに近づけば当たる。押したままなら続く。
  * 回復のみ仲間への視線を使う。ダメージは0.5秒ごとに自分の欄へ送る。
  */
 import { support } from './support'
-import { bindAttackInput, usedForHelp } from './attackInput'
+import { bindAttackInput, grip, usedForHelp } from './attackInput'
+import { hand, swingHand } from './hand'
+import { cue } from './sound'
 import { forward, gapTo, HALF_ANGLE, horizontal, inSector } from './sector'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useInstanceState, useUsers, type User } from '@xrift/world-components'
@@ -26,9 +29,9 @@ export const targets = new Map<KeyId, Target>()
 /** 部位の場所（姿の側が毎コマ書く）。攻撃は視線にいちばん近い部位へ入る */
 export const spots = new Map<PartId, Vector3>()
 export const aim = { gate: null as PartId | null, core: null as PartId | null }
+/** 空での届く距離の倍率 */
+export const AIR_REACH = 1
 /** 空の敵の当たり（姿の側が毎コマ書く）。rack＝壊せるラックの番号、体は -1 */
-/** 空では相手が大きく遠いので、届く距離を伸ばす */
-export const AIR_REACH = 1.5
 export const airSpots: { at: Vector3; r: number; rack: number }[] = []
 /** 空で自分が入れたダメージ（まとめ役へは packHits で送る） */
 export const airMine = { fight: '', n: 0, r: [0, 0, 0] as [number, number, number], aim: -1 }
@@ -61,6 +64,15 @@ function reach(){
   return CARDS[me.card].reach
 }
 
+/** 振る音の高さ */
+const SWISH={defense:.75,exec:1.35,remote:1.2,monitor:1.5,repair:.95,user:1.1}
+/** 武器を手に持っているか：選んだあと・参加したあとと、戦っているあいだ */
+export function carrying() {
+  const { b } = raid
+  if (isDown() || (b.clash && b.status === 'running' && raid.member)) return false
+  if (b.status === 'running' && raid.member && live.zone !== 'lobby') return true
+  return b.status !== 'running' && (hand.picked || !!lab.get().entry)
+}
 const healers = new Map<string, () => void>()
 
 export function Combat() {
@@ -103,12 +115,18 @@ function CombatLoop() {
   const combo=useMemo(()=>new Set<KeyId>(),[])
   const intent=useRef<ReturnType<typeof strike>>(null)
   const look=useMemo(()=>({eye:new Vector3(),dir:new Vector3()}),[])
-  useEffect(()=>bindAttackInput(gl,()=>{
+  const again=useRef(0)
+  const press=useRef(()=>{})
+  press.current=()=>{
+    again.current=performance.now()+900
+    // 届かなくても、押したら必ず振る
+    if(!raid.b.clash && carrying() && swingHand(me.card))cue('swing',undefined,0,0,1,0,SWISH[me.card])
     const cam=gl.xr.isPresenting?gl.xr.getCamera():camera
     horizontal(cam,heading)
     cam.getWorldPosition(look.eye);cam.getWorldDirection(look.dir)
     intent.current=strike(look)
-  }),[gl,camera,look])
+  }
+  useEffect(()=>bindAttackInput(gl,()=>press.current()),[gl])
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1)
     const t = performance.now()
@@ -117,6 +135,8 @@ function CombatLoop() {
     horizontal(cam,heading)
     const shot=intent.current
     intent.current=null
+    // 押したままなら、つづけて攻撃する（光の押し合いは連打のまま）
+    if(grip.held && !b.clash && t>=again.current && raid.member && b.status==='running')press.current()
     const running = b.status === 'running' && raid.member && raid.now >= b.actStartS
     // 送信前に幕が変わると、半分の床で捨てたはずの攻撃が幕4に紛れ込む。
     if (phase.current.fight !== b.fight || phase.current.act !== b.act) {
@@ -148,15 +168,15 @@ function CombatLoop() {
     const room = raid.myRoom
     if(shot && !usedForHelp(shot.at) && shot.fight===b.fight && shot.act===b.act && shot.room===room){
       combo.clear()
-      for(const k of shot.keys)combo.add(k)
-      const hit=combo.size>0
+      for(const k of shot.chase)combo.add(k)
+      const hit=shot.keys.length>0
       Object.assign(swing,{serial:swing.serial+1,room,x:shot.x,y:shot.y,z:shot.z,dx:shot.dx,dz:shot.dz,
         color:card.color,reach:shot.reach,hit})
-      me.comboUntil=combatProbe.clickUntil=hit?shot.at+3000:0
+      me.comboUntil=combatProbe.clickUntil=combo.size?shot.at+3000:0
       if(hit){
         combatProbe.presses++
-        answer('命中！　3秒連撃',800)
-      }else answer(shot.facing?'射程外　あと '+shot.gap+'m 近づこう':'空振り　敵の方を向こう',1100)
+        answer('命中！',500)
+      }else answer(shot.facing?'届かない　あと '+shot.gap+'m 近づこう':'空振り　敵の方を向こう',1300)
     }
     cam.getWorldPosition(tmp.eye)
     cam.getWorldDirection(tmp.dir)
@@ -283,8 +303,8 @@ function strike(look:{eye:Vector3;dir:Vector3}){
       return null
     }
     if(locked())return null
-    const {near,facing}=airReach(look.eye,look.dir),r=reach()*AIR_REACH,keys:KeyId[]=near<=r&&facing?['gate']:[]
-    return {at:performance.now(),fight:b.fight,act:b.act,room:p.room,x:p.x,y:p.y+.95,z:p.z,dx:heading.x,dz:heading.z,reach:Math.min(r,9),keys,facing,gap:Math.ceil(near-r)}
+    const {near,facing}=airReach(look.eye,look.dir),r=reach()*AIR_REACH,keys:KeyId[]=near<=r&&facing?['gate']:[],chase:KeyId[]=facing?['gate']:[]
+    return {at:performance.now(),fight:b.fight,act:b.act,room:p.room,x:p.x,y:p.y+.95,z:p.z,dx:heading.x,dz:heading.z,reach:Math.min(r,9),keys,chase,facing,gap:Math.ceil(near-r)}
   }
   const eligible=[...targets.values()].filter(t=>t.room===p.room && keyOpen(b,t.key,raid.left,now))
   if(!eligible.length)return null
@@ -297,5 +317,5 @@ function strike(look:{eye:Vector3;dir:Vector3}){
   const facing=eligible.filter(t=>forward(p,heading,t.center))
   const gap=facing.length?Math.ceil(Math.min(...facing.map(t=>gapTo(p,t)))-r):0
   return {at:performance.now(),fight:b.fight,act:b.act,room:p.room,x:p.x,y:0,z:p.z,dx:heading.x,dz:heading.z,
-    reach:r,keys,facing:!!facing.length,gap}
+    reach:r,keys,chase:facing.map(t=>t.key),facing:!!facing.length,gap}
 }

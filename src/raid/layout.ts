@@ -69,8 +69,8 @@ export const FIELD = {
 
 /** 参加者 i 番目（0〜7）が開始のときに立つ場所 */
 export function startSpot(i: number): [number, number, number] {
-  // z=6.5 では左右の2人が開幕直後に転送パッドを踏んでしまう。
-  return [-5.25 + (i % 4) * 3.5, 0, 9 + Math.floor(i / 4) * 2.5]
+  // 前の 4 人は、いちばん多い装備（16m）が最初の 1 押しで届く所から始める。円（z=6）は踏まない
+  return [-5.25 + (i % 4) * 3.5, 0, i < 4 ? 2.6 : 9.4]
 }
 
 import { inSky } from './air'

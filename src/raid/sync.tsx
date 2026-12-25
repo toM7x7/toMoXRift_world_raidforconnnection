@@ -46,6 +46,7 @@ const rosterMap = new Map<string, Me & { name: string; self: boolean }>()
 let rosterVer = 0
 const rosterListeners = new Set<() => void>()
 export const roster = {
+  get: (id: string) => rosterMap.get(id),
   all: () => [...rosterMap.entries()].map(([id, v]) => ({ id, ...v })),
   put(id: string, v: Me & { name: string; self: boolean }) {
     rosterMap.set(id, v)

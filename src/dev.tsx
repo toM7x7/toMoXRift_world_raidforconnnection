@@ -29,6 +29,9 @@ import { RULES, keyOpen, activeInstances } from './raid/rules'
 import { GIMMICKS, TIMELINE } from './raid/content'
 import { combatProbe, targets, swing } from './raid/combat'
 import { hudProbe } from './raid/Bosses'
+import { hand } from './raid/hand'
+import { heldProbe } from './raid/heldProbe'
+import { holdCost } from './raid/hold'
 import { hurt, me as player, setCard } from './raid/player'
 import { consoleLogs } from './raid/Places'
 import { useBeforePhysicsStep } from '@react-three/rapier'
@@ -74,6 +77,16 @@ const movementOf = (r: Remote): PlayerMovement => ({
   position: { x: r.x, y: r.y, z: r.z }, direction: { x: 0, z: 0 }, horizontalSpeed: 0, verticalSpeed: r.jumping ? 4 : 0,
   rotation: { yaw: r.yaw, pitch: 0 }, isGrounded: !r.jumping, isJumping: !!r.jumping,
 })
+
+/** 本物のアバターのまね：?vrm=（自分）と ?vrm2=（仲間A）に .vrm の場所。装備を手に持つ姿の確認用 */
+const Vrm = import.meta.env.DEV && (params.has('vrm') || params.has('vrm2')) ? lazy(() => import('./dev/vrm-avatar').then((m) => ({ default: m.DevVrmAvatar }))) : null
+function DevAvatars() {
+  const users = useUsers()
+  const mine = useMemo(() => ({ id: 'dev-local-user', position: { x: 0, y: 0, z: 0 }, yaw: 0 }), []), mate = useMemo(() => ({ id: 'remote-a', position: { x: 0, y: 0, z: 0 }, yaw: 0 }), [])
+  useFrame(() => { const m = users.getLocalMovement(), r = remotes.get('remote-a')!; mine.position = m.position; mine.yaw = m.rotation.yaw; mate.position = { x: r.x, y: r.y, z: r.z }; mate.yaw = r.yaw })
+  if (!Vrm) return null
+  return <Suspense fallback={null}>{params.has('vrm') && <Vrm person={mine} path={params.get('vrm')!} remote={false} />}{params.has('vrm2') && <Vrm person={mate} path={params.get('vrm2')!} remote />}</Suspense>
+}
 
 function DevCameraPin({ pose }: { pose: number[] }) {
   // 撮影時は描画直前だけでなく、視線・味方の向き・手元の装備の計算前にも合わせる。
@@ -184,7 +197,7 @@ function Readback({ shared, setPresent }: { shared: Shared; setPresent: (v: bool
       setCard,
       hurt,
       combatProbe, swing, clashProbe, impactProbe, drill, guideProbe,
-      hudProbe,
+      hudProbe, hand, heldProbe, holdCost,
       targets, fly, skyProbe, stageProbe, solidProbe, focusProbe, airMine, airSpots,
       air: { airLeft, airInstances, airMax, ringSpots, whalePose, wallOf, wallAt, bandUpper, breachAt, SKY },
       keyOpen,
@@ -242,9 +255,10 @@ function App() {
       <DevEnvironment physicsConfig={worldConfig.physics} camera={worldConfig.camera} spawnPosition={[SPAWN[0], SPAWN[1] + 1.6, SPAWN[2]]}>
         {cam && cam.length === 6 && <DevCameraPin pose={cam} />}
         <DevUsers present={present} ver={ver}>
-          {present && !Cast && REMOTES.map((r) => <RemoteDummy key={r.id} r={r} />)}
+          {present && !Cast && !params.has('vrm2') && REMOTES.map((r) => <RemoteDummy key={r.id} r={r} />)}
           {Cast && <Suspense fallback={null}><Cast /></Suspense>}
           <DevFly />
+          {Vrm && <DevAvatars />}
           <World noSpawn />
           <Readback shared={shared} setPresent={setPresent} />
         </DevUsers>

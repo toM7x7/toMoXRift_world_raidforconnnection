@@ -21,6 +21,7 @@
 | `node scripts/network.mjs`・`party-check.mjs` | 時間割と、床の境目の計算 | いらない |
 | `node scripts/clash-check.mjs` | 光の押し合いの数え方と期限 | いらない |
 | `node scripts/sector-check.mjs` | 攻撃の範囲と、PC・タップ・VR の入力 | いらない |
+| `node scripts/hit-check.mjs` | 押したら当たるか。届かない所からの連撃、押しっぱなし、戦闘の曲 | 要る |
 | `node scripts/balance.mjs` | 人数と難易度ごとの試合の長さ。`trace` で 1 試合を追う | いらない |
 
 `bash scripts/all.sh scenario parts-check …` で、3 本ずつ並べて流せる。パソコンが混んでいると、時刻に厳しい検査が落ちることがある。落ちたら 1 本だけで流し直して見分ける。
@@ -31,6 +32,9 @@
 |---|---|---|
 | `node scripts/screen-check.mjs` | スマホ・タブレット 19 通りの大きさで、表示が重ならないか | いらない |
 | `node scripts/phone.mjs 390x844,844x390` | スマホの場面を撮って、字の大きさと重なりを測る（`lab/xrift-device-lab` が要る） | いらない |
+| `node scripts/held.mjs [390x844 touch]` | 手に持った装備 6 種の、構えと振り | 要る |
+| `node scripts/held-vr.mjs` | VR をまねて、手に持った装備 6 種を撮る（`lab/xrift-device-lab` が要る） | いらない |
+| `node scripts/held-body.mjs アバター.vrm` | アバターの手に持たせた姿 | 要る |
 | `node scripts/vr-layout.mjs` | VR の案内とボスの体力の置き場所 | 要る |
 | `node scripts/eye.mjs 名前` → `python scripts/overview.py 名前` | 遊ぶ人の目の高さで全場面を撮り、一覧にする | 要る |
 | `node scripts/seq.mjs 名前 場面` → `python scripts/strip.py 名前` | 時計を止めて 1 コマずつ撮る | 要る |

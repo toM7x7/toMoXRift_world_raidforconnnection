@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import {
   AdditiveBlending, BoxGeometry, BufferGeometry, Color, CylinderGeometry,
   DataTexture, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, InstancedMesh, LinearFilter,
-  Mesh, Object3D, OctahedronGeometry, Quaternion, SphereGeometry,
+  Object3D, OctahedronGeometry, Quaternion, SphereGeometry,
   TorusGeometry, Vector3, type Group, type Sprite,
 } from 'three'
 import { combatProbe, targets } from './combat'
@@ -15,8 +15,7 @@ import { CARD_IDS, type CardId } from './content'
 import { raid } from './director'
 import { cardDesk, CARD_YAW } from './layout'
 import { isDown, locked, me } from './player'
-import { TOUCH } from './attackInput'
-import { screenOf } from './screen'
+import { heldProbe } from './heldProbe'
 
 export const RELIC_NAMES: Record<CardId, string> = {
   defense: '星環の盾', exec: '紅蓮の双刃', remote: '流星の弓',
@@ -314,8 +313,8 @@ export function Relics() {
     map.dispose()
   }, [map, models])
   const showcase = useRef<Group>(null)
-  const cast = useRef<Group>(null), hand = useRef<Group>(null), equipped = useRef<Mesh>(null)
-  const aura = useRef<Sprite>(null), impact = useRef<Sprite>(null), flight = useRef<Group>(null)
+  const cast = useRef<Group>(null)
+  const impact = useRef<Sprite>(null), flight = useRef<Group>(null)
   const sparks = useMemo(() => new Sparks(), [])
   const crystals = useRef<InstancedMesh>(null), blocks = useRef<InstancedMesh>(null)
   const scratch = useMemo(() => ({
@@ -326,7 +325,7 @@ export function Relics() {
     for (const mesh of [crystals.current, blocks.current]) mesh?.instanceMatrix.setUsage(DynamicDrawUsage)
   }, [])
 
-  useFrame(({ gl, camera, clock, size: view }) => {
+  useFrame(({ gl, camera, clock }) => {
     const t = clock.elapsedTime
     const cam = gl.xr.isPresenting ? gl.xr.getCamera() : camera
     const { eye, q, inverse, end, diff, handPos, from } = scratch
@@ -361,25 +360,9 @@ export function Relics() {
     if (diff.z > -0.72 || Math.abs(diff.x) > -diff.z * 1.18 || Math.abs(diff.y) > -diff.z * 0.91) return
     const d = diff.length()
     const scale = Math.min(1.52, d * 0.143)
-    const size = gl.xr.isPresenting ? 0.92 : 0.78
-    const projection = cam.projectionMatrix.elements
-    const halfX = gl.xr.isPresenting ? 0.75 : 1 / Math.abs(projection[0])
-    const halfY = gl.xr.isPresenting ? 0.63 : 1 / Math.abs(projection[5])
-    // スマホでは、詠唱の板と右下のボタンの間に置く。px は CSS px の長さ、模型の半径はおよそ 0.5
-    const phone = TOUCH && !gl.xr.isPresenting ? screenOf(view) : null, px = phone ? 2 * halfY * size / phone.H : 0
-    if (phone) handPos.set((phone.relic.x - phone.W / 2) * px, (phone.H / 2 - phone.relic.y) * px, -size)
-    else handPos.set(0.64 * halfX * size, -0.47 * halfY * size, -size)
-    handPos.y += Math.sin(t * 4) * 0.009
-    handPos.applyQuaternion(q).add(eye)
-    const carried = hand.current!
-    carried.position.copy(handPos)
-    carried.quaternion.copy(q)
-    carried.rotateY(-0.24 + 0.21 * Math.sin(t * 2.5))
-    carried.rotateZ(0.08 * Math.sin(t * 3))
-    carried.scale.setScalar(phone ? 2 * phone.relic.r * px : size * Math.min(halfX * 0.49, halfY * 0.51))
-    equipped.current!.geometry = models[card]
-    aura.current!.material.color.set(colors[card])
-    aura.current!.material.opacity = 0.63 + 0.17 * Math.sin(t * 6)
+    // 手元の装備は Held.tsx が描く。光はその先から出す
+    if (heldProbe.view) handPos.copy(heldProbe.tip)
+    else handPos.set(0.3, -0.35, -0.7).applyQuaternion(q).add(eye)
     // 発光の中心を弱点の表面へ寄せ、結晶の内側に埋もれないようにする。
     const depth = Math.min(d * 0.11, friend ? 0.34 : target && target.key === 'gate' ? 0.36 : 0.42)
     end.lerp(eye, depth / d)
@@ -409,14 +392,6 @@ export function Relics() {
         ))}
       </group>
       <group ref={cast} name="raid-relic-cast" visible={false}>
-        <group ref={hand}>
-          <mesh ref={equipped} geometry={models.user} raycast={noHit}>
-            <meshBasicMaterial vertexColors toneMapped={false} />
-          </mesh>
-          <sprite ref={aura} scale={2.05} position-z={-0.1} raycast={noHit}>
-            <spriteMaterial map={map} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
-          </sprite>
-        </group>
         <group ref={flight}>
           <sprite ref={impact} scale={2.44} raycast={noHit}>
             <spriteMaterial map={map} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />

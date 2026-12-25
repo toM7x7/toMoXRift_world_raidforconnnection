@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { AudioContext as ThreeAudio, FileLoader, Vector3, type Camera } from 'three'
 import { raid } from './director'
 import { live } from './engine'
-import { me } from './player'
+import { isDown, me } from './player'
 import { localPush } from './combat'
 import { TURN, turnT } from './fx'
 import { speciesOf, type Species } from './species'
@@ -21,6 +21,7 @@ const CUES = {
   boom: { files: ['se-boom.mp3'], level: 0.95, near: 6, far: 22 },
   step: { files: ['se-step-1.mp3', 'se-step-2.mp3'], level: 0.5, near: 8, far: 16 },
   hit: { files: ['se-hit-1.mp3', 'se-hit-2.mp3', 'se-hit-3.mp3'], level: 0.36, near: 6, far: 20 },
+  swing: { files: ['se-swing.mp3'], level: 0.4, near: 3, far: 10 },
   hurt: { files: ['se-hurt.mp3'], level: 0.7, near: 3, far: 10 },
   heal: { files: ['se-ok.mp3'], level: 0.42, near: 3, far: 10 },
   warn: { files: ['se-heart.mp3'], level: 0.75, near: 3, far: 10 },
@@ -69,11 +70,15 @@ export type VoiceName = 'hello' | 'stable' | 'intrude' | 'caged' | 'threat' | 'v
 const VOICES: VoiceName[] = ['hello', 'stable', 'intrude', 'caged', 'threat', 'verdict', 'erase', 'shutdown', 'back', 'zero', 'burst']
 const VOICE_LEVEL = 1.15
 const LOOP = 'se-beam-loop.ogg'
+/** 戦闘の曲（scripts/sound/bgm.py）。頭の 5 小節のあと、loop の間をくり返す。144 拍／分 */
+const BGM = { file: 'bgm-battle.mp3', from: 25 / 3, to: 140 / 3, level: 0.44 }
+/** 曲をいったん引っこめる、大きな音 */
+const LOUD = new Set<CueName>(['roarMagma', 'roarFrost', 'roarStorm', 'landMagma', 'landFrost', 'landStorm', 'fire', 'finish', 'stop', 'fall', 'charge', 'cutBoss'])
 
 interface Ask { name: CueName; at: [number, number, number] | null; gain: number; delay: number; rate: number }
 const asks: Ask[] = []
 /** 検査用。実際に鳴らそうとした回数 */
-export const soundProbe = { asked: {} as Record<string, number>, loaded: 0, state: '' }
+export const soundProbe = { asked: {} as Record<string, number>, loaded: 0, state: '', music: '' as '' | 'on' | 'low', level: 0 }
 /** その声をいま鳴らせるか（音が起きていて、ファイルも読めている） */
 const voices = new Set<string>()
 export const canSay = (name: VoiceName) => soundProbe.state === 'running' && voices.has(`v-${name}.mp3`)
@@ -105,6 +110,7 @@ export function Sound() {
   const out = useWorldAudio()
   const { baseUrl } = XRift.useXRift()
   const eng = useRef<{ c: AudioContext; master: GainNode; tail: AudioNode; bank: Map<string, AudioBuffer>; talk: { src: AudioBufferSourceNode; gain: GainNode; end: number } | null; on: { name: CueName; src: AudioBufferSourceNode; gain: GainNode }[] } | null>(null)
+  const song = useRef<{ src: AudioBufferSourceNode; gain: GainNode; cut: BiquadFilterNode; dip: number; want: number; tone: number; rate: number } | null>(null)
   const loop = useRef<{ src: AudioBufferSourceNode; gain: GainNode } | null>(null)
   const seen = useMemo(() => ({ n: 0, bars: me.bars, fight: '', status: '', act: 0, clash: '', push: 0, done: '', turn: -1, last: new Map<string, number>() }), [])
 
@@ -123,7 +129,7 @@ export function Sound() {
           comp.connect(out.getDestination())
           const bank = new Map<string, AudioBuffer>()
           eng.current = { c, master, tail: comp, bank, talk: null, on: [] }
-          for (const f of [...Object.values(CUES).flatMap((q) => [...q.files]), ...VOICES.map((v) => `v-${v}.mp3`), LOOP]) {
+          for (const f of [...Object.values(CUES).flatMap((q) => [...q.files]), ...VOICES.map((v) => `v-${v}.mp3`), LOOP, BGM.file]) {
             void new FileLoader().setResponseType('arraybuffer').loadAsync(baseUrl + f)
               .then((b) => c.decodeAudioData(b as ArrayBuffer))
               .then((b) => { if (!gone) { bank.set(f, b); voices.add(f); soundProbe.loaded = bank.size } })
@@ -143,10 +149,13 @@ export function Sound() {
       try {
         loop.current?.src.stop()
         loop.current?.gain.disconnect()
+        song.current?.src.stop()
+        song.current?.gain.disconnect()
         eng.current?.master.disconnect()
         eng.current?.tail.disconnect()
       } catch { /* もう無い */ }
       loop.current = null
+      song.current = null
       eng.current = null
     }
   }, [out, baseUrl])
@@ -269,6 +278,40 @@ export function Sound() {
         l.src.stop(e.c.currentTime + 0.8)
         l.src.onended = () => l.gain.disconnect()
       }
+      // ── 戦闘の曲。裏切りの場面と、勝ち負けが決まったあとは止める ──
+      const c = e.c, turn = turnT(), tune = e.bank.get(BGM.file)
+      const playing = b.status === 'running' && raid.now >= b.startS - 200 && live.zone !== 'lobby' && !(turn !== null && turn < TURN.mad)
+      if (playing && !song.current && tune) {
+        const src = c.createBufferSource(), cut = c.createBiquadFilter(), gain = c.createGain()
+        src.buffer = tune
+        src.loop = true
+        src.loopStart = BGM.from
+        src.loopEnd = BGM.to
+        cut.type = 'lowpass'
+        cut.frequency.value = 18000
+        gain.gain.value = 0
+        src.connect(cut).connect(gain).connect(e.master)
+        // 試合の頭からなら前奏つき。途中から来た人・場面のあとは、くり返しの頭から
+        src.start(0, raid.now - b.startS < 4000 ? 0 : BGM.from)
+        song.current = { src, gain, cut, dip: 0, want: -1, tone: 18000, rate: 1 }
+      } else if (!playing && song.current) {
+        const m = song.current
+        song.current = null
+        m.gain.gain.setTargetAtTime(0, c.currentTime, 0.22)
+        m.src.stop(c.currentTime + 1.4)
+        m.src.onended = () => { m.gain.disconnect(); m.cut.disconnect() }
+      }
+      const m = song.current
+      if (m) {
+        // 大きな音のあいだは引っこめる。接続が切れているあいだは、こもらせる。残り 1 分で少し速くする
+        const down = isDown(), want = BGM.level * (c.currentTime < m.dip ? 0.45 : 1) * (down ? 0.6 : 1), tone = down ? 700 : 18000, rate = raid.remain < 60 && !b.air ? 1.06 : 1
+        if (want !== m.want) { m.gain.gain.setTargetAtTime(want, c.currentTime, want < m.want ? 0.06 : 0.35); m.want = want }
+        if (tone !== m.tone) { m.cut.frequency.setTargetAtTime(tone, c.currentTime, 0.15); m.tone = tone }
+        if (rate !== m.rate) { m.src.playbackRate.setTargetAtTime(rate, c.currentTime, 0.4); m.rate = rate }
+        for (const a of asks) if (LOUD.has(a.name)) m.dip = Math.max(m.dip, c.currentTime + a.delay + 1.1)
+      }
+      soundProbe.music = !m ? '' : m.want < BGM.level ? 'low' : 'on'
+      soundProbe.level = m?.gain.gain.value ?? 0
       soundProbe.state = e.c.state
     }
     const now = performance.now()

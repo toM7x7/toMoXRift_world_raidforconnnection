@@ -14,11 +14,15 @@ Codex の Sound（AI の音声生成）で、このワールドのために作�
 
 | 音 | 使う所 |
 |---|---|
+| `bgm-battle` | 戦闘の曲。`python scripts/sound/bgm.py` で、紹介動画の曲からくり返せる形に切り出す。頭の 5 小節が前奏、そのあと 23 小節（38 秒）をくり返す |
+| `se-swing` | 装備を振る |
 | `v-*`（11 本） | 受付AI の声。字幕と同じ時に鳴る |
 | `se-cut-*`（4 本） | カットインの帯 |
 | `se-land-*`・`se-roar-magma`・`se-roar-frost`・`se-roar-storm` | 巨獣の着地と咆哮 |
 | `se-crack`・`se-stop`・`se-fall` | 部位を壊した、大技を止めた、床が抜けた |
 | `se-charge`・`se-push`・`se-glitch-1`・`se-glitch-2`・`se-alarm`・`se-call` | 大技の溜め、押し合いの決着、乱れ、警報、受付の呼び出し |
+
+曲は戦闘のあいだだけ流れる。受付AI の声と大技の音のあいだは小さくし、接続が切れているあいだはこもらせ、残り 1 分で少し速くする。裏切りの場面と、勝ち負けが決まったあとは止まる。
 
 声の台詞は 11 本。`v-back`・`v-burst`・`v-caged`・`v-erase`・`v-hello`・`v-intrude`・`v-shutdown`・`v-stable`・`v-threat`・`v-verdict`・`v-zero`。
 

@@ -1,0 +1,47 @@
+// 押したら当たるか。描画面以外に届いた押し・届かない所からの連撃・押しっぱなし・曲。 node scripts/hit-check.mjs
+import assert from 'node:assert/strict'
+import { launchBrowser } from './browser.mjs'
+const br = await launchBrowser(), page = await br.newPage({ viewport: { width: 1280, height: 720 } })
+const errors = []; page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)))
+await page.routeWebSocket('**/*', () => {})
+const ev = (f, a) => page.evaluate(f, a), wait = (n) => page.waitForTimeout(n)
+await page.goto('http://127.0.0.1:5342/?hud=1')
+await page.waitForFunction(() => window.__raid?.scene.getObjectByName('raid-magma-beast'), null, { timeout: 60000 })
+await ev(() => { window.__raid.setPresent(false); window.__send = (el, type, more) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerType: 'mouse', button: 0, ...more })) })
+const click = (sel) => ev((s) => { const e = document.querySelector(s); window.__send(e, 'pointerdown'); window.__send(e, 'pointerup') }, sel)
+await wait(400)
+assert.equal(await ev(() => window.__raid.heldProbe.view), '')
+assert.equal(await ev(() => window.__raid.soundProbe.music), '')
+await ev(() => { const r = window.__raid; r.consent(true); r.press('raid-entry') }); await wait(400)
+assert.equal(await ev(() => window.__raid.heldProbe.view), 'eye')
+let n = await ev(() => window.__raid.hand.serial); await click('body'); await wait(60)
+assert.equal(await ev(() => window.__raid.hand.serial), n + 1); console.log('PASS ロビーで持っていて、押すと振る')
+await ev(() => window.__raid.press('raid-start')); await wait(700)
+await page.waitForFunction(() => window.__raid.soundProbe.music !== '', null, { timeout: 15000 }).catch(() => {})
+console.log('曲', JSON.stringify(await ev(() => window.__raid.soundProbe)))
+await ev(() => { const r = window.__raid; r.clock.add(r.raid.b.actStartS + 100 - r.clock.now()) }); await wait(250)
+// 開始位置のまま、描画面ではない所への押し
+assert.equal(await ev(() => window.__raid.heldProbe.state), 'ready'); await click('body')
+await page.waitForFunction(() => window.__raid.combatProbe.attacking === 'gate', null, { timeout: 1500 }); console.log('PASS 開始位置から 1 回の押しで当たる（描画面以外でも）')
+await ev(() => { const p = window.__raid.player; p.comboUntil = 0; window.__raid.setCard('exec') }); await wait(200)
+// 遠くで押してから近づく
+await ev(() => window.__raid.tp([0, 0, 3], 0)); await wait(350)
+assert.equal(await ev(() => window.__raid.heldProbe.state), 'far'); await click('body'); await wait(80)
+assert.equal(await ev(() => window.__raid.combatProbe.attacking), null)
+await ev(() => window.__raid.tp([0, 0, -2.5], 0))
+await page.waitForFunction(() => window.__raid.combatProbe.attacking === 'gate', null, { timeout: 2500 }); console.log('PASS 届かない所で押し、近づくと当たる')
+await ev(() => { window.__raid.player.comboUntil = 0; window.__raid.setCard('user') }); await wait(150)
+// 押したまま 4 秒：3 秒の連撃が切れない
+await ev(() => { const r = window.__raid; r.tp([0, 0, 1], 0); window.__k = setInterval(() => { r.player.bars = r.player.max; r.player.lockUntil = 0 }, 50); window.__send(document.body, 'pointerdown') }); await wait(4000)
+assert.equal(await ev(() => window.__raid.combatProbe.attacking), 'gate')
+await ev(() => window.__send(document.body, 'pointerup')); await wait(3300)
+assert.equal(await ev(() => window.__raid.combatProbe.attacking), null); console.log('PASS 押したままは続き、離すと 3 秒で止まる')
+// 部品の上は攻撃にしない
+n = await ev(() => { const b = document.createElement('button'); b.id = 'zz'; document.body.append(b); return window.__raid.hand.serial }); await click('#zz'); await wait(60)
+assert.equal(await ev(() => window.__raid.hand.serial), n); console.log('PASS ボタンの上の押しは数えない')
+await ev(() => { const r = window.__raid; r.damage('gate', 1); r.lab }); console.log('曲', JSON.stringify(await ev(() => { const q = window.__raid.soundProbe; return [q.state, q.music, q.level] })))
+// 仲間の抜け殻は、出ていないときは置かない（見えないままクリックを横取りしていた）
+await ev(() => window.__raid.setPresent(true)); await wait(500)
+assert.equal(await ev(() => { let n = 0; window.__raid.scene.traverse((o) => { if (o.geometry?.type === 'CapsuleGeometry' && o.material?.color?.getHexString() === 'a080ff') n++ }); return n }), 0); console.log('PASS 見えない抜け殻が、仲間がいても押す所に残らない')
+assert.deepEqual(errors, [])
+await Promise.race([br.close(), wait(4000)]).catch(() => {}); process.exit(0)

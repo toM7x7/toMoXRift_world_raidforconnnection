@@ -11,6 +11,7 @@ import { Companions } from './raid/Companions'
 import { AllyPads } from './raid/AllyPads'
 import { Focus } from './raid/Focus'
 import { Relics } from './raid/Relics'
+import { Held } from './raid/Held'
 import { SpawnPoint } from '@xrift/world-components'
 import { Bosses } from './raid/Bosses'
 import { Combat } from './raid/combat'
@@ -64,6 +65,7 @@ export const World: React.FC<WorldProps> = ({ position = [0, 0, 0], scale = 1, n
         <Warm />
         <Ground><Signals /><Show /><ElementField /><AllyPads /><Companions /></Ground>
         <Relics />
+        <Held />
         <LocalView><Focus /></LocalView>
         <LocalView><Impact /><AttackArc /><Veil /><Bars /></LocalView>
         <Practice />
